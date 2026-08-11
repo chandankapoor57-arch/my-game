@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2D Open World Game</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #111;
+            overflow: hidden;
+            font-family: sans-serif;
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+        }
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 10px;
+            border-radius: 5px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui">
+        <h3>Open World Demo</h3>
+        <p>Use <b>W, A, S, D</b> or <b>Arrow Keys</b> to move.</p>
+        <p>Coordinates: <span id="coords">X: 0, Y: 0</span></p>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const coordsText = document.getElementById("coords");
+
+        // Resize canvas to fill the screen
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resize);
+        resize();
+
+        // Player configuration
+        const player = {
+            x: 0,
+            y: 0,
+            size: 20,
+            speed: 4,
+            color: "#ff3333"
+        };
+
+        // Key tracking
+        const keys = {};
+        window.addEventListener("keydown", e => keys[e.key.toLowerCase()] = true);
+        window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+        // Simple deterministic pseudo-random function for procedural generation
+        function hash2D(x, y) {
+            let h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453123;
+            return h - Math.floor(h);
+        }
+
+        // Game loop
+        function update() {
+            // Player movement
+            if (keys["w"] || keys["arrowup"]) player.y -= player.speed;
+            if (keys["s"] || keys["arrowdown"]) player.y += player.speed;
+            if (keys["a"] || keys["arrowleft"]) player.x -= player.speed;
+            if (keys["d"] || keys["arrowright"]) player.x += player.speed;
+
+            // Update UI coordinates text
+            coordsText.innerText = `X: ${Math.round(player.x)}, Y: ${Math.round(player.y)}`;
+
+            draw();
+            requestAnimationFrame(update);
+        }
+
+        // Draw everything
+        function draw() {
+            // Clear screen
+            ctx.fillStyle = "#55b155"; // Grass background
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Camera offset to keep player centered
+            const camX = canvas.width / 2 - player.x;
+            const camY = canvas.height / 2 - player.y;
+
+            // Define grid size for world objects
+            const tileSize = 100;
+            
+            // Calculate visible grid area boundaries based on camera view
+            const startX = Math.floor((-camX) / tileSize) - 1;
+            const endX = Math.floor((-camX + canvas.width) / tileSize) + 1;
+            const startY = Math.floor((-camY) / tileSize) - 1;
+            const endY = Math.floor((-camY + canvas.height) / tileSize) + 1;
+
+            // Procedurally render environmental obstacles (Trees and Rocks)
+            for (let x = startX; x <= endX; x++) {
+                for (let y = startY; y <= endY; y++) {
+                    const noise = hash2D(x, y);
+                    const worldX = x * tileSize + tileSize / 2;
+                    const worldY = y * tileSize + tileSize / 2;
+
+                    if (noise < 0.15) {
+                        // Draw a Tree
+                        ctx.fillStyle = "#2e5c1e";
+                        ctx.beginPath();
+                        ctx.arc(worldX + camX, worldY + camY, 15, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (noise > 0.93) {
+                        // Draw a Rock
+                        ctx.fillStyle = "#7a7a7a";
+                        ctx.beginPath();
+                        ctx.arc(worldX + camX, worldY + camY, 12, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            // Draw Player character
+            ctx.fillStyle = player.color;
+            ctx.beginPath();
+            ctx.arc(canvas.width / 2, canvas.height / 2, player.size, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw a small directional pointer inside player
+            ctx.fillStyle = "white";
+            ctx.fillRect(canvas.width / 2 - 3, canvas.height / 2 - 3, 6, 6);
+        }
+
+        // Start game
+        requestAnimationFrame(update);
+    </script>
+</body>
+</html>
